@@ -45,6 +45,17 @@ import java.time.{Instant, LocalDate, LocalDateTime, Month, ZoneOffset}
 
 trait ModelGenerators extends EtmpModelGenerators {
 
+  def localDateTimeGen(
+                        min: LocalDateTime = LocalDateTime.of(2022, 1, 1, 0, 0),
+                        max: LocalDateTime = LocalDateTime.now(ZoneOffset.UTC)
+                      ): Gen[LocalDateTime] = {
+    val minEpoch = min.toEpochSecond(ZoneOffset.UTC)
+    val maxEpoch = max.toEpochSecond(ZoneOffset.UTC)
+
+    Gen.choose(minEpoch, maxEpoch)
+      .map(epoch => LocalDateTime.ofEpochSecond(epoch, 0, ZoneOffset.UTC))
+  }
+
   implicit lazy val arbitraryContinueRegistration: Arbitrary[ContinueRegistration] =
     Arbitrary {
       Gen.oneOf(ContinueRegistration.values.toSeq)
@@ -362,11 +373,12 @@ trait ModelGenerators extends EtmpModelGenerators {
       for {
         service <- Gen.alphaStr
         state <- Gen.alphaStr
+        dateRecently <- localDateTimeGen()
         identifiers <- Gen.listOfN(3, arbitraryEACDIdentifiers.arbitrary)
       } yield EACDEnrolment(
         service = service,
         state = state,
-        activationDate = Some(LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS)),
+        activationDate = Some(dateRecently.truncatedTo(ChronoUnit.MILLIS)),
         identifiers = identifiers
       )
     }
